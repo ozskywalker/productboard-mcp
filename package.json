@@ -30,7 +30,7 @@
     "ai"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.6.0"
+    "@modelcontextprotocol/sdk": "^1.32.3"
   },
   "devDependencies": {
     "@types/node": "^22.13.5",
