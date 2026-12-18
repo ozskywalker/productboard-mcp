@@ -2,6 +2,58 @@
 
 Integrate the Productboard API into agentic workflows via MCP
 
+## About this fork
+
+This project began as a fork of [kenjihikmatullah/productboard-mcp](https://github.com/kenjihikmatullah/productboard-mcp). Thank you to Kenji Hikmatullah for building the original server and the tool structure it's based on. The MIT license and original copyright are preserved in `LICENSE`.
+
+**Why it diverged.** Productboard sunset its v1 API on 2026-07-08, which stopped the upstream server working. The upstream repository hasn't been updated since 1.0.1, so this fork carries the maintenance forward. The changes are:
+
+- Migration to Public API v2 (unified `/entities`, cursor pagination).
+- New tools for initiatives, objectives, `get_initiative_features` and `get_note_relationships`, taking the tool count from 12 to 17.
+- MCP ergonomics: read-only annotations, `isError`, structured output, `fields[]`, `expand`.
+- Retry with backoff, a request timeout, and a Vitest suite (143 tests).
+- Updated dependencies, with 0 known audit findings.
+
+Some changes are breaking for v1 callers; see [Migrating from v1](#migrating-from-v1). The changes are intended to be contributed back upstream if the maintainer is available.
+
+## Setup
+
+### Access Token
+Obtain your access token referring to [this guidance](https://developer.productboard.com/reference/authentication#public-api-access-token)
+
+### Build
+
+This server is run locally from source — it is not published to the npm registry, so `npx productboard-mcp` will not work. Clone the repository and build it first:
+
+```bash
+git clone https://github.com/kenjihikmatullah/productboard-mcp
+cd productboard-mcp
+npm install
+```
+
+This compiles TypeScript to `build/index.js`.
+
+### Usage with Claude Desktop
+To use this with Claude Desktop, add the following to your `claude_desktop_config.json`, pointing `args` at the absolute path to `build/index.js` in your local checkout:
+
+```json
+{
+  "mcpServers": {
+    "productboard": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/productboard-mcp/build/index.js"
+      ],
+      "env": {
+        "PRODUCTBOARD_ACCESS_TOKEN": "<YOUR_TOKEN>"
+      }
+    }
+  }
+}
+```
+
+## Approach
+
 This server wraps [Productboard's Public API v2](https://developer.productboard.com/reference/introduction) the way an LLM actually calls tools, not the way a REST client does:
 
 - **Pagination cursors don't have to be exact.** Productboard's own docs tell you to copy the cursor "from `links.next`" — but `links.next` is a full URL, not a bare token. `pageCursor` here accepts either, so the obvious thing to do is also the correct thing to do.
@@ -42,43 +94,6 @@ It's also strictly read-only — 17 tools, all GET, no write or delete surface a
 - `get_initiative_features` returns link stubs (`id`/`type`/`links`) by default, since v2's relationship endpoint doesn't expand targets on its own — pass `expand: true` to get full feature objects instead (see above).
 - `get_notes` filtering is narrower in v2: the v1 `term` (full-text search), `featureId`, `companyId`, `anyTag`/`allTags`, and `last` filters have no v2 equivalent and are no longer supported.
 - `get_note_relationships` lets you check a single note's customer (User/Company) and link (Feature/Subfeature/Product/Component) relationships, and directly test against a specific `targetId` — but it is not a bulk filter. There is still no way to list "all notes for company X" in one call; you must list notes and check each one's relationships.
-
-
-## Setup
-
-### Access Token
-Obtain your access token referring to [this guidance](https://developer.productboard.com/reference/authentication#public-api-access-token)
-
-### Build
-
-This server is run locally from source — it is not published to the npm registry, so `npx productboard-mcp` will not work. Clone the repository and build it first:
-
-```bash
-git clone https://github.com/kenjihikmatullah/productboard-mcp
-cd productboard-mcp
-npm install
-```
-
-This compiles TypeScript to `build/index.js`.
-
-### Usage with Claude Desktop
-To use this with Claude Desktop, add the following to your `claude_desktop_config.json`, pointing `args` at the absolute path to `build/index.js` in your local checkout:
-
-```json
-{
-  "mcpServers": {
-    "productboard": {
-      "command": "node",
-      "args": [
-        "/absolute/path/to/productboard-mcp/build/index.js"
-      ],
-      "env": {
-        "PRODUCTBOARD_ACCESS_TOKEN": "<YOUR_TOKEN>"
-      }
-    }
-  }
-}
-```
 
 ## License
 
